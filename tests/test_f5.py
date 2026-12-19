@@ -54,3 +54,26 @@ class LocalVoice(unittest.TestCase):
                 (src/f5.MODEL).write_text('changed')
                 self.assertTrue(import_voice(src,dst))
                 self.assertEqual((dst/f5.MODEL).read_text(),'original')
+
+    def test_short_phrase_retry(self):
+        from unittest.mock import Mock
+        with TemporaryDirectory() as directory:
+            ref = str(Path(directory)/'ref.wav')
+            with wave.open(ref,'wb') as audio:
+                audio.setparams((1,2,24000,0,'NONE',''))
+                audio.writeframes(bytes(360000))
+            engine = Mock()
+            engine.infer.side_effect = [(np.zeros(10),24000,None),(np.ones(10),24000,None)]
+            data,rate = f5.synthesize(engine,ref,'Low Prayer',1)
+            self.assertEqual(rate,24000)
+            self.assertTrue(data.all())
+            self.assertGreater(engine.infer.call_args.kwargs['fix_duration'],8.5)
+            self.assertEqual(engine.infer.call_args.kwargs['gen_text'],'Low Prayer')
+
+    def test_bad_audio(self):
+        from unittest.mock import Mock
+        for data,reason in [(None,'empty'),(np.array([np.nan]),'invalid'),(np.zeros(4),'silence')]:
+            engine = Mock()
+            engine.infer.return_value = (data,24000,None)
+            with self.assertRaisesRegex(ValueError,reason):
+                f5.synthesize(engine,'ref.wav','A longer test sentence.',1)

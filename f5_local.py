@@ -64,14 +64,49 @@ def generate(folder, text, speed, stop):
         return wavfile.read(output)
 
 
+def synthesize(engine, ref, text, speed):
+    import numpy as np
+    short = len(text.encode('utf8')) <= 20
+    for seed in (0, 1):
+        options = {}
+        if short:
+            # F5's fixed duration includes the reference clip itself.
+            with wave.open(ref) as clip:
+                seconds = clip.getnframes() / clip.getframerate()
+            options['fix_duration'] = seconds + max(.85, len(text)/13 + .2 + seed*.25)/speed
+        samples, rate, _ = engine.infer(ref_file=ref, ref_text=TRANSCRIPT,
+                                        gen_text=text, speed=speed, seed=seed, **options)
+        if samples is None or not np.size(samples):
+            reason = 'empty audio'
+        elif not np.isfinite(samples).all():
+            reason = 'invalid numeric samples'
+        elif np.max(np.abs(samples)) < 1e-5:
+            reason = 'silence'
+        else:
+            return samples, rate
+    raise ValueError(f'F5 returned {reason} twice. Test a full sentence at 1.00x.')
+
+
 if __name__ == '__main__':
+    import os
+    os.environ['HF_HUB_OFFLINE'] = '1'
+    os.environ['TRANSFORMERS_OFFLINE'] = '1'
     import torch
     import soundfile
+    from huggingface_hub import try_to_load_from_cache
     from f5_tts.api import F5TTS
     model, ref, text, speed = json.loads(Path(sys.argv[1]).read_text(encoding='utf8'))
     if not torch.cuda.is_available():
         raise RuntimeError('CUDA unavailable. Check your NVIDIA driver and run Install F5.cmd.')
-    engine = F5TTS(model='F5TTS_v1_Base', ckpt_file=model, use_ema=False, device='cuda')
-    samples, rate, _ = engine.infer(ref_file=ref, ref_text=TRANSCRIPT, gen_text=text,
-                                    speed=speed, seed=0)
+    vocos = ROOT/'models'/'Vocos'
+    files = ('config.yaml','pytorch_model.bin')
+    if not all((vocos/name).is_file() for name in files):
+        cached = try_to_load_from_cache('charactr/vocos-mel-24khz', files[0])
+        if not isinstance(cached,str) or not Path(cached).with_name(files[1]).is_file():
+            raise RuntimeError('Vocos missing. Put config.yaml and pytorch_model.bin in models/Vocos.')
+        vocos = Path(cached).parent
+    engine = F5TTS(model='F5TTS_v1_Base', ckpt_file=model, use_ema=False, device='cuda',
+                   vocoder_local_path=str(vocos))
+    engine.ema_model.float()
+    samples, rate = synthesize(engine, ref, text, speed)
     soundfile.write(sys.argv[2], samples, rate, subtype='FLOAT')
