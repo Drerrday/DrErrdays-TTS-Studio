@@ -107,6 +107,29 @@ class SpeechTests(TestCase):
             finally:
                 window.close()
 
+    def test_titles_and_step_buttons(self):
+        from PySide6.QtWidgets import QLabel
+        app = QApplication.instance() or QApplication([])
+        with mock.patch('studio.scan',return_value=[]):
+            w = Window()
+            try:
+                self.assertEqual(w.windowTitle(),'DrErrdays TTS Studio')
+                self.assertEqual(w.findChild(QLabel,'title').text(),w.windowTitle())
+                up,down,higher,lower = [b for _,b in w.step_buttons]
+                self.assertFalse(higher.isEnabled())
+                up.click()
+                self.assertEqual(w.speed.value(),1.05)
+                down.click()
+                self.assertEqual(w.speed.value(),1.)
+                w.manifest = 'test.json'
+                w.update_ui()
+                higher.click()
+                self.assertEqual(w.pitch.value(),1)
+                lower.click()
+                self.assertEqual(w.pitch.value(),0)
+            finally:
+                w.close()
+
     def test_categories_filter_and_retain_selections(self):
         from speech import GROUPS
         app = QApplication.instance() or QApplication([])

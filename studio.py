@@ -57,7 +57,7 @@ class Wave(QWidget):
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('JARVIS  /  Speech Studio')
+        self.setWindowTitle('DrErrdays TTS Studio')
         self.resize(750,640)
         self.studio = Studio()
         self.pool = ThreadPoolExecutor(max_workers=1)
@@ -82,6 +82,11 @@ class Window(QWidget):
         QLabel#muted {color:#93b3ca;font:12px 'Segoe UI'}
         QPushButton,QPlainTextEdit,QComboBox,QSpinBox,QDoubleSpinBox {
         background:#102338;border:1px solid #254660;padding:8px;border-radius:6px}
+        QPushButton[step="true"] {padding:0;background:#173951;color:#69f2e8;
+            font:bold 14px 'Segoe UI Symbol';border-radius:4px}
+        QPushButton[step="true"]:hover {background:#255570;border-color:#53dfd7}
+        QPushButton[step="true"]:pressed {background:#326981}
+        QPushButton[step="true"]:disabled {background:#102338;color:#7794a9}
         QPushButton:hover {border-color:#53dfd7}
         QPlainTextEdit {font:18px 'Segoe UI';padding:14px;selection-background-color:#245578}
         QPushButton#primary {background:#53ded4;color:#061927;font-weight:bold}
@@ -108,8 +113,30 @@ class Window(QWidget):
             layout.addWidget(w)
             return w
 
+        def stepper(layout, field, name):
+            field.setAccessibleName(name)
+            field.setButtonSymbols(field.ButtonSymbols.NoButtons)
+            field.setFixedHeight(46)
+            group = QHBoxLayout()
+            group.setSpacing(3)
+            group.addWidget(field)
+            arrows = QVBoxLayout()
+            arrows.setSpacing(2)
+            group.addLayout(arrows)
+            layout.addLayout(group)
+            for symbol,action,step in [('▲','Increase',field.stepUp),('▼','Decrease',field.stepDown)]:
+                arrow = button(arrows,symbol,step)
+                arrow.setProperty('step',True)
+                arrow.setFixedSize(34,22)
+                arrow.setAccessibleName(f'{action} {name}')
+                arrow.setToolTip(arrow.accessibleName())
+                arrow.setAutoRepeat(True)
+                arrow.setEnabled(field.isEnabled())
+                self.step_buttons.append((field,arrow))
+
+        self.step_buttons = []
         head = row()
-        label(head,'J A R V I S   /   Speech Studio','title')
+        label(head,self.windowTitle(),'title')
         head.addStretch()
         label(head,'LOCAL    •    48 kHz    •    MONO')
         line = row()
@@ -122,6 +149,7 @@ class Window(QWidget):
         self.editor.setMinimumHeight(110)
         box.addWidget(self.editor,1)
         controls = row()
+        controls.setSpacing(8)
         label(controls,'Voice')
         self.category = QComboBox()
         self.category.setAccessibleName('Voice category')
@@ -140,13 +168,13 @@ class Window(QWidget):
         self.speed.setSingleStep(.05)
         self.speed.setValue(1.)
         self.speed.setSuffix(' ×')
-        controls.addWidget(self.speed)
+        stepper(controls,self.speed,'speed')
         self.model = button(controls,'Add RVC voice…',self.choose)
         self.pitch = QSpinBox()
         self.pitch.setRange(-12,12)
         self.pitch.setSuffix(' st')
         self.pitch.setEnabled(False)
-        controls.addWidget(self.pitch)
+        stepper(controls,self.pitch,'pitch (semitones)')
         self.wave = Wave()
         self.wave.setFixedHeight(64)
         box.addWidget(self.wave)
@@ -283,6 +311,8 @@ class Window(QWidget):
         self.model.setText('F5 folder…' if f5 else 'Remove RVC voice' if self.manifest else 'Add RVC voice…')
         self.model.setToolTip(self.f5 if f5 else self.manifest)
         self.pitch.setEnabled(idle and not f5 and bool(self.manifest))
+        for field,arrow in self.step_buttons:
+            arrow.setEnabled(field.isEnabled())
         self.stop.setEnabled(not idle)
         for k,b in self.actions.items():
             b.setEnabled(ready and (k!='send' or self.devices.paired) and
