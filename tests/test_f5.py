@@ -38,3 +38,19 @@ class LocalVoice(unittest.TestCase):
             generate.assert_called_once_with('local','Test',1.0,stop)
             self.assertIsNone(studio.tts)
             self.assertIsNone(studio.rvc)
+
+    def test_import_once(self):
+        from import_voice import import_voice
+        with TemporaryDirectory() as directory:
+            src = Path(directory)/'Desktop'/'JARVIS-F5'
+            dst = Path(directory)/'models'/'JARVIS-F5'
+            self.assertFalse(import_voice(src,dst))
+            src.mkdir(parents=True)
+            for name in (f5.MODEL,f5.REFERENCE,'infer.py'):
+                (src/name).write_text('original')
+            with patch('import_voice.assets',side_effect=lambda d: [d/f5.MODEL,d/f5.REFERENCE]):
+                self.assertTrue(import_voice(src,dst))
+                self.assertEqual({p.name for p in dst.iterdir()},{f5.MODEL,f5.REFERENCE})
+                (src/f5.MODEL).write_text('changed')
+                self.assertTrue(import_voice(src,dst))
+                self.assertEqual((dst/f5.MODEL).read_text(),'original')

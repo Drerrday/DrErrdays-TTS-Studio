@@ -64,11 +64,18 @@ class Window(QWidget):
         self.job = self.last = None
         self.cancel = Event()
         self.manifest = ''
+        from import_voice import LOCAL, assets
         self.f5_config = HOME/'f5-folder.txt'
         try:
             self.f5 = self.f5_config.read_text(encoding='utf8').strip()
         except (OSError, UnicodeError):
             self.f5 = ''
+        try:
+            assets(LOCAL)
+        except (OSError,ValueError):
+            pass
+        else:
+            self.f5 = str(LOCAL)
         self.setStyleSheet("""
         QWidget {background:#08121f;color:#e4f1fb;font:14px 'Segoe UI'}
         QLabel#title {font:bold 22px 'Segoe UI';color:#64ede2}

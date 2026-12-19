@@ -30,9 +30,10 @@ Run `.tts-env\Scripts\python.exe -m unittest discover -s tests` after installati
 
 ## Optional synthetic JARVIS voice for Windows NVIDIA GPUs
 
-1. Run **Install F5.cmd** once. Allow several GB for the separate Python 3.11 environment.
-2. Run **Start Speech Studio.cmd**. Select **Male → JARVIS · UK (F5) → F5 folder…**.
-3. Choose the folder with the original `jarvis-f5tts-v1-ft-u0800.safetensors` and `jarvis_ref_synthetic.wav`. The original checkpoints and reference subfolders also work. The app saves the folder path under LocalAppData and ignores infer.py.
+1. Leave JARVIS-F5 on your Windows Desktop with the original checkpoint and WAV.
+2. Run **Start Speech Studio.cmd**. The launcher copies the two files into models/JARVIS-F5 once and installs the optional GPU environment when the model is present. Allow several GB. Keep the original folder as a backup.
+3. Select **Male → JARVIS · UK (F5)**. If automatic import fails, run **Install F5.cmd** and use **F5 folder…** to select the source folder. A valid project copy takes priority on restart.
+
 4. Start at 1.0× and preview a short sentence. The first render downloads the public Vocos vocoder. Each new take loads F5 into GPU memory. Preview, cable playback and WAV/MP3 export reuse the most recent unchanged take. RVC and pitch are bypassed for this voice.
 
 Use only with authorized local files. The [JARVIS-style model by praharshbhatt](https://huggingface.co/praharshbhatt/jarvis-f5-tts) uses [F5-TTS](https://github.com/SWivid/F5-TTS) and is gated for personal noncommercial use under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The reference transcript comes from its model card. Follow the publisher's terms, credit the creators and label audio as synthetic. No impersonation, misleading use or commercial videos. Model files are excluded from this project.

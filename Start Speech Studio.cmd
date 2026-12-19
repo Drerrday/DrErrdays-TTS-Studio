@@ -12,6 +12,8 @@ if not exist ".tts-env\studio-v1.ready" (
   if errorlevel 1 goto fail
   echo ready> ".tts-env\studio-v1.ready"
 )
+".tts-env\Scripts\python.exe" import_voice.py
+if not errorlevel 1 if not exist ".f5-env\ready" call "Install F5.cmd" auto
 ".tts-env\Scripts\python.exe" speech.py
 if errorlevel 1 goto fail
 ".tts-env\Scripts\python.exe" studio.py
