@@ -75,11 +75,11 @@ class SpeechTests(TestCase):
 
     def test_voice_groups_and_blends(self):
         from speech import GROUPS, VOICES, BLENDS, language, style
-        self.assertEqual(len(VOICES),21)
+        self.assertEqual(len(VOICES),30)
         bank = mock.Mock()
         bank.get_voice_style.side_effect = lambda key: np.array([1. if key in ('bf_emma','af_bella') else 0.])
         for name in VOICES:
-            self.assertEqual(language(name),'en-us' if name in GROUPS['US female'] else 'en-gb')
+            self.assertEqual(language(name),'en-us' if name in GROUPS['US female']+GROUPS['US male'] else 'en-gb')
             if name in BLENDS:
                 self.assertAlmostEqual(float(style(bank,name)[0]),BLENDS[name][2])
             else:
@@ -99,9 +99,32 @@ class SpeechTests(TestCase):
         with mock.patch('studio.scan',return_value=[]):
             window = Window()
             try:
+                window.category.setCurrentText('Female')
                 for name,accent in [('Ember','American'),('Velvet','British')]:
                     window.voice.setCurrentIndex(window.voice.findData(name))
                     self.assertEqual(window.key()[1],name)
                     self.assertIn(accent,window.duration.text())
             finally:
                 window.close()
+
+    def test_categories_filter_and_retain_selections(self):
+        from speech import GROUPS
+        app = QApplication.instance() or QApplication([])
+        with mock.patch('studio.scan',return_value=[]):
+            w = Window()
+            try:
+                self.assertEqual(w.key()[1],'George')
+                w.editor.setPlainText('Keep this line.')
+                w.speed.setValue(.90)
+                for category,choice,count in [('Male','Onyx',13),('Female','Ember',17)]:
+                    w.category.setCurrentText(category)
+                    self.assertEqual(w.voice.count(),count)
+                    expected = [n for region in ('UK','US') for n in GROUPS[region+' '+category.lower()]]
+                    self.assertEqual([w.voice.itemData(i) for i in range(count)],expected)
+                    w.voice.setCurrentIndex(w.voice.findData(choice))
+                for category,choice in [('Male','Onyx'),('Female','Ember')]:
+                    w.category.setCurrentText(category)
+                    self.assertEqual(w.key()[:3],('Keep this line.',choice,.90))
+                    self.assertIn('American',w.duration.text())
+            finally:
+                w.close()

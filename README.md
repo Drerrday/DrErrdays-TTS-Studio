@@ -1,18 +1,20 @@
-# JARVIS Speech Studio v1.0.0 for Windows
+# JARVIS Speech Studio v1.1 preview for Windows
 
 **Extract the ZIP to a new folder. Double-click Start Speech Studio.cmd.** Python 3.11 x64 with the Windows py launcher is required. On first use it installs a separate .tts-env and downloads about 115 MiB of checksum-verified Kokoro voice assets plus dependencies. Keep the console open. Subsequent launches use the local cache. No NVIDIA driver, microphone, virtual cable or account is needed to generate and save speech.
 
-1. Type up to 2,000 characters or click Try a sample. Each new line adds a short pause. Choose a voice from UK male, UK female or US female and adjust speed.
+1. Type up to 2,000 characters or click Try a sample. Each new line adds a short pause. Choose Male or Female, then pick a voice in the adjacent dropdown. UK and US indicate accent. Each category remembers your last choice while the window stays open.
 2. Select your headset and press Ctrl+Enter to preview. Check the output name before playback. Only Send to cable writes to the standard paired CABLE Input. Select CABLE Output in Discord or OBS. Rescan after changing devices.
 3. Save WAV creates 48 kHz 16-bit mono PCM suitable for editing. Save MP3 creates a 192 kbps mono copy. Both open a file picker. Show folder opens the last save location. Saving works without preview and never plays the audio. With settings unchanged the same generated take is reused. Normal MP3 encoder padding may add a few milliseconds.
 4. Optional Add RVC voice lets you select an authorized local voice.json using a 32,000-sample encoder. Speech is generated on CPU, then converted in overlapping windows before playback or export. Pitch applies to this stage only. Allow extra time. This does not guarantee a specific speaker identity or rights to publish that voice. Check voice permissions before sharing a video.
 5. Stop interrupts playback and cancels generation between inference calls. A single running inference may take time to return. The script and latest audio are held in memory. Save before closing. No text is sent to a synthesis service.
 
-### Female voice previews
+### Voice previews
 
 Open the Voice Samples folder to compare the same line at 0.95× speed. These are local Kokoro renders with no RVC processing. For a slower delivery try Velvet (60% Emma and 40% Isabella) or Ember (65% Bella and 35% Nicole) at 0.90–0.95×. Choose Remove RVC voice if a previous conversion model is still active.
 
-The British options are Velvet, Emma, Isabella, Alice and Lily. The American options are Ember, Bella, Heart, Nicole, Sarah, Sky, Nova, Jessica, Kore, Alloy, Aoede and River. The pronunciation engine follows the selected accent.
+**Male (13)** — George, Fable, Daniel and Lewis use British English. Adam, Echo, Eric, Fenrir, Liam, Michael, Onyx, Puck and Santa use American English.
+
+**Female (17)** — The British options are Velvet, Emma, Isabella, Alice and Lily. The American options are Ember, Bella, Heart, Nicole, Sarah, Sky, Nova, Jessica, Kore, Alloy, Aoede and River. The pronunciation engine follows the selected accent.
 
 ## Optional local voice
 

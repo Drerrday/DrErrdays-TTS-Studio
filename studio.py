@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Event
 
 import numpy as np
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer, QUrl
 from PySide6.QtGui import QColor, QPainter, QPen, QShortcut, QKeySequence, QDesktopServices
 from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QComboBox,
     QDoubleSpinBox, QSpinBox, QFileDialog, QPlainTextEdit, QVBoxLayout, QHBoxLayout,
@@ -111,14 +111,17 @@ class Window(QWidget):
         box.addWidget(self.editor,1)
         controls = row()
         label(controls,'Voice')
+        self.category = QComboBox()
+        self.category.setAccessibleName('Voice category')
+        self.category.addItems(['Male','Female'])
+        controls.addWidget(self.category)
         self.voice = QComboBox()
-        for group,names in GROUPS.items():
-            if self.voice.count():
-                self.voice.insertSeparator(self.voice.count())
-            for name in names:
-                self.voice.addItem(f'{name}  ·  {group}',name)
-        self.voice.setMaxVisibleItems(23)
-        controls.addWidget(self.voice)
+        self.voice.setAccessibleName('Voice and accent')
+        self.voice.setMaxVisibleItems(18)
+        self.voice.setMinimumContentsLength(13)
+        self.voice.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        controls.addWidget(self.voice,1)
+        self.last_voice = {}
         label(controls,'Speed')
         self.speed = QDoubleSpinBox()
         self.speed.setRange(.65,1.45)
@@ -166,11 +169,29 @@ class Window(QWidget):
         self.timer.start(60)
         self.editor.textChanged.connect(self.update_ui)
         self.headphones.currentIndexChanged.connect(self.update_ui)
-        self.voice.currentIndexChanged.connect(self.update_ui)
+        self.category.currentTextChanged.connect(self.populate_voices)
+        self.voice.currentIndexChanged.connect(self.voice_changed)
         self.speed.valueChanged.connect(self.update_ui)
         self.pitch.valueChanged.connect(self.update_ui)
+        self.populate_voices()
         self.scan(initial=True)
         self.editor.setFocus()
+
+    def populate_voices(self):
+        category = self.category.currentText()
+        with QSignalBlocker(self.voice):
+            self.voice.clear()
+            for region in ('UK','US'):
+                for name in GROUPS[f'{region} {category.lower()}']:
+                    self.voice.addItem(f'{name}  ·  {region}',name)
+            saved = self.last_voice.get(category)
+            if saved:
+                self.voice.setCurrentIndex(self.voice.findData(saved))
+        self.voice_changed()
+
+    def voice_changed(self):
+        self.last_voice[self.category.currentText()] = self.voice.currentData()
+        self.update_ui()
 
     def scan(self,checked=False,initial=False):
         selected = self.headphones.currentData() or settings().get('monitor','')
@@ -226,7 +247,7 @@ class Window(QWidget):
         ready = idle and 0<len(text)<=LIMIT
         self.count.setText(f'{len(text):,} / {LIMIT:,}')
         self.example.setEnabled(idle and not text)
-        for w in (self.editor,self.headphones,self.refresh,self.voice,self.speed,self.model):
+        for w in (self.editor,self.headphones,self.refresh,self.category,self.voice,self.speed,self.model):
             w.setEnabled(idle)
         self.pitch.setEnabled(idle and bool(self.manifest))
         self.stop.setEnabled(not idle)

@@ -19,6 +19,7 @@ FILES = {
 }
 GROUPS = {
     'UK male': ('George','Fable','Daniel','Lewis'),
+    'US male': ('Adam','Echo','Eric','Fenrir','Liam','Michael','Onyx','Puck','Santa'),
     'UK female': ('Velvet','Emma','Isabella','Alice','Lily'),
     'US female': ('Ember','Bella','Heart','Nicole','Sarah','Sky','Nova','Jessica',
                   'Kore','Alloy','Aoede','River'),
@@ -29,7 +30,7 @@ BLENDS = {
 }
 VOICES = {}
 for group,names in GROUPS.items():
-    prefix = {'UK male':'bm_', 'UK female':'bf_', 'US female':'af_'}[group]
+    prefix = {'UK male':'bm_', 'US male':'am_', 'UK female':'bf_', 'US female':'af_'}[group]
     for name in names:
         VOICES[name] = prefix+name.lower() if name not in BLENDS else BLENDS[name][0]
 
