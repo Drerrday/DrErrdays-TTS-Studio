@@ -109,34 +109,40 @@ class Studio:
         text,voice,speed,manifest,pitch = key
         if not text.strip() or len(text)>LIMIT or not any(c.isalnum() for c in text):
             raise ValueError('Enter up to 2,000 characters including letters or numbers.')
-        if self.tts is None:
-            from kokoro_onnx import Kokoro
-            import onnxruntime as ort
-            opts = ort.SessionOptions()
-            opts.intra_op_num_threads = min(os.cpu_count() or 2,4)
-            opts.add_session_config_entry('session.intra_op.allow_spinning','0')
-            net,bank = [str(self.folder/file) for file in FILES]
-            session = ort.InferenceSession(net,opts,providers=['CPUExecutionProvider'])
-            self.tts = Kokoro.from_session(session,bank)
-        selected = style(self.tts,voice)
-        pieces = []
-        for line in text.splitlines():
+        if voice == 'JARVIS':
+            from f5_local import generate
+            self.rvc = self.path = None
+            rate,data = generate(manifest,text,speed,stop)
+            take = resample(data,rate,RATE)
+        else:
+            if self.tts is None:
+                from kokoro_onnx import Kokoro
+                import onnxruntime as ort
+                opts = ort.SessionOptions()
+                opts.intra_op_num_threads = min(os.cpu_count() or 2,4)
+                opts.add_session_config_entry('session.intra_op.allow_spinning','0')
+                net,bank = [str(self.folder/file) for file in FILES]
+                session = ort.InferenceSession(net,opts,providers=['CPUExecutionProvider'])
+                self.tts = Kokoro.from_session(session,bank)
+            selected = style(self.tts,voice)
+            pieces = []
+            for line in text.splitlines():
+                check(stop)
+                if not any(c.isalnum() for c in line):
+                    continue
+                if pieces:
+                    pieces.append(np.zeros(RATE//4,dtype='float32'))
+                data,rate = self.tts.create(line.strip(),voice=selected,speed=speed,lang=language(voice))
+                pieces.append(resample(data,rate,RATE))
             check(stop)
-            if not any(c.isalnum() for c in line):
-                continue
-            if pieces:
-                pieces.append(np.zeros(RATE//4,dtype='float32'))
-            data,rate = self.tts.create(line.strip(),voice=selected,speed=speed,lang=language(voice))
-            pieces.append(resample(data,rate,RATE))
-        check(stop)
-        take = np.concatenate(pieces)
-        if manifest:
-            if self.path!=manifest:
-                self.rvc = RVC(manifest)
-                self.path = manifest
-            if not self.rvc.long_context:
-                raise ValueError('Choose the repaired 32,000-sample RVC encoder manifest.')
-            take = recolor(take,self.rvc,pitch,stop)
+            take = np.concatenate(pieces)
+            if manifest:
+                if self.path!=manifest:
+                    self.rvc = RVC(manifest)
+                    self.path = manifest
+                if not self.rvc.long_context:
+                    raise ValueError('Choose the repaired 32,000-sample RVC encoder manifest.')
+                take = recolor(take,self.rvc,pitch,stop)
         check(stop)
         if not take.size or not np.isfinite(take).all() or np.max(np.abs(take))<1e-5:
             raise ValueError('No usable speech generated. Try another line.')

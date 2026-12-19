@@ -116,10 +116,15 @@ class SpeechTests(TestCase):
                 self.assertEqual(w.key()[1],'George')
                 w.editor.setPlainText('Keep this line.')
                 w.speed.setValue(.90)
-                for category,choice,count in [('Male','Onyx',13),('Female','Ember',17)]:
+                for category,choice,count in [('Male','Onyx',14),('Female','Ember',17)]:
                     w.category.setCurrentText(category)
                     self.assertEqual(w.voice.count(),count)
                     expected = [n for region in ('UK','US') for n in GROUPS[region+' '+category.lower()]]
+                    if category == 'Male':
+                        expected.append('JARVIS')
+                        w.voice.setCurrentIndex(w.voice.findData('JARVIS'))
+                        self.assertEqual(w.model.text(),'F5 folder…')
+                        self.assertFalse(w.pitch.isEnabled())
                     self.assertEqual([w.voice.itemData(i) for i in range(count)],expected)
                     w.voice.setCurrentIndex(w.voice.findData(choice))
                 for category,choice in [('Male','Onyx'),('Female','Ember')]:

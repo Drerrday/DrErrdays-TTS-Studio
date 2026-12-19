@@ -64,6 +64,11 @@ class Window(QWidget):
         self.job = self.last = None
         self.cancel = Event()
         self.manifest = ''
+        self.f5_config = HOME/'f5-folder.txt'
+        try:
+            self.f5 = self.f5_config.read_text(encoding='utf8').strip()
+        except (OSError, UnicodeError):
+            self.f5 = ''
         self.setStyleSheet("""
         QWidget {background:#08121f;color:#e4f1fb;font:14px 'Segoe UI'}
         QLabel#title {font:bold 22px 'Segoe UI';color:#64ede2}
@@ -184,6 +189,8 @@ class Window(QWidget):
             for region in ('UK','US'):
                 for name in GROUPS[f'{region} {category.lower()}']:
                     self.voice.addItem(f'{name}  ·  {region}',name)
+            if category == 'Male':
+                self.voice.addItem('JARVIS  ·  UK (F5)','JARVIS')
             saved = self.last_voice.get(category)
             if saved:
                 self.voice.setCurrentIndex(self.voice.findData(saved))
@@ -217,6 +224,20 @@ class Window(QWidget):
             self.editor.setPlainText('Good evening, sir. All systems are online and ready for your instructions.')
 
     def choose(self):
+        if self.voice.currentData() == 'JARVIS':
+            from f5_local import assets
+            folder = QFileDialog.getExistingDirectory(self,'Select JARVIS-F5',
+                        self.f5 or str(Path.home()/'Desktop'/'JARVIS-F5'))
+            if folder:
+                try:
+                    assets(folder)
+                    self.f5_config.parent.mkdir(parents=True,exist_ok=True)
+                    self.f5_config.write_text(folder,encoding='utf8')
+                    self.f5 = folder
+                    self.update_ui()
+                except (OSError,ValueError) as exc:
+                    QMessageBox.warning(self,'F5 folder',str(exc))
+            return
         if self.manifest:
             self.manifest = ''
         else:
@@ -239,6 +260,8 @@ class Window(QWidget):
         self.update_ui()
 
     def key(self):
+        if self.voice.currentData() == 'JARVIS':
+            return (self.editor.toPlainText().strip(),'JARVIS',self.speed.value(),self.f5,0)
         return (self.editor.toPlainText().strip(),self.voice.currentData(),self.speed.value(),self.manifest,self.pitch.value() if self.manifest else 0)
 
     def update_ui(self):
@@ -249,13 +272,19 @@ class Window(QWidget):
         self.example.setEnabled(idle and not text)
         for w in (self.editor,self.headphones,self.refresh,self.category,self.voice,self.speed,self.model):
             w.setEnabled(idle)
-        self.pitch.setEnabled(idle and bool(self.manifest))
+        f5 = self.voice.currentData() == 'JARVIS'
+        self.model.setText('F5 folder…' if f5 else 'Remove RVC voice' if self.manifest else 'Add RVC voice…')
+        self.model.setToolTip(self.f5 if f5 else self.manifest)
+        self.pitch.setEnabled(idle and not f5 and bool(self.manifest))
         self.stop.setEnabled(not idle)
         for k,b in self.actions.items():
             b.setEnabled(ready and (k!='send' or self.devices.paired) and
                           (k!='preview' or bool(self.headphones.currentData())))
         take = self.studio.cached if self.key()==self.studio.key else None
         self.wave.display(take)
+        if f5:
+            self.duration.setText('Synthetic UK • CUDA • Personal use only' if self.f5 else 'Select F5 folder… to set up JARVIS')
+            return
         accent = 'American' if language(self.voice.currentData())=='en-us' else 'British'
         self.duration.setText(f'{len(take)/RATE:.2f} seconds   •   Ready' if take is not None else
                               'Shorten the script' if len(text)>LIMIT else f'{accent} English   •   CPU')

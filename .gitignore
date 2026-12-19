@@ -8,3 +8,8 @@ models/
 *.wav
 *.mp3
 !Voice Samples/*.mp3
+
+.f5-env/
+JARVIS-F5/
+*.safetensors
+jarvis_ref_synthetic.wav
