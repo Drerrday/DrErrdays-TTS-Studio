@@ -1,0 +1,10 @@
+.tts-env/
+__pycache__/
+*.pyc
+*.onnx
+*.pth
+*.index
+models/
+*.wav
+*.mp3
+!Voice Samples/*.mp3

@@ -1,0 +1,8 @@
+{
+  "architecture": "rvc-v2-f0",
+  "name": "My authorized assistant",
+  "license": "",
+  "voice": "assistant.onnx",
+  "encoder": "contentvec.onnx",
+  "rate": 40000
+}
