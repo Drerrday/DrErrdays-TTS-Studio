@@ -68,7 +68,14 @@ class LocalVoice(unittest.TestCase):
             self.assertEqual(rate,24000)
             self.assertTrue(data.all())
             self.assertGreater(engine.infer.call_args.kwargs['fix_duration'],8.5)
-            self.assertEqual(engine.infer.call_args.kwargs['gen_text'],'Low Prayer')
+            self.assertEqual(engine.infer.call_args.kwargs['gen_text'],'Low Prayer.')
+            engine.infer.side_effect = None
+            engine.infer.return_value = (np.ones(10),24000,None)
+            for line in ('Sir, your minion is dying', 'Sir, your minion is dying.'):
+                f5.synthesize(engine,ref,line,1)
+                args = engine.infer.call_args.kwargs
+                self.assertEqual(args['gen_text'],'Sir, your minion is dying.')
+                self.assertGreaterEqual(args['fix_duration'],7.5+2.4)
 
     def test_bad_audio(self):
         from unittest.mock import Mock
@@ -76,4 +83,4 @@ class LocalVoice(unittest.TestCase):
             engine = Mock()
             engine.infer.return_value = (data,24000,None)
             with self.assertRaisesRegex(ValueError,reason):
-                f5.synthesize(engine,'ref.wav','A longer test sentence.',1)
+                f5.synthesize(engine,'ref.wav','A longer test sentence. A longer test sentence. A longer test sentence. A longer test sentence. ',1)

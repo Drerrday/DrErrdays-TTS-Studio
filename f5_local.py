@@ -66,14 +66,19 @@ def generate(folder, text, speed, stop):
 
 def synthesize(engine, ref, text, speed):
     import numpy as np
-    short = len(text.encode('utf8')) <= 20
+    text = text.strip()
+    short = len(text.encode('utf8')) <= 80
+    if short and text[-1:].isalnum():
+        text += '.'
     for seed in (0, 1):
         options = {}
         if short:
             # F5's fixed duration includes the reference clip itself.
             with wave.open(ref) as clip:
                 seconds = clip.getnframes() / clip.getframerate()
-            options['fix_duration'] = seconds + max(.85, len(text)/13 + .2 + seed*.25)/speed
+            options['fix_duration'] = seconds + (
+                max(.85, len(text)/13, len(text.split())*.34) + .14*text.count(',')
+            )/speed + .35 + seed*.25
         samples, rate, _ = engine.infer(ref_file=ref, ref_text=TRANSCRIPT,
                                         gen_text=text, speed=speed, seed=seed, **options)
         if samples is None or not np.size(samples):
